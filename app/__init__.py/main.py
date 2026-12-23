@@ -1,6 +1,3 @@
-def main():
-    print("Hello from bhanu-take-home-test!")
+from fastapi import FastAPI
 
-
-if __name__ == "__main__":
-    main()
+app = FastAPI(title="Author_History_API")
