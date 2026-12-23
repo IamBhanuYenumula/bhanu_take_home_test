@@ -1,0 +1,1 @@
+API_BASE_URL ="http://https://jsonmock.hackerrank.com/api"
