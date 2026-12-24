@@ -30,7 +30,7 @@ def test_get_article_user():
   result = client.get_article_users("Bh@/u")
   assert [user.about for user in result.data] == ["Java dev", None]
   assert sent[0].url.path == "/article_users"
-  assert dict(sent[0].url.params) == {"username": "Bh@/u" }
+  assert dict(sent[0].url.params) == {"username": "Bh@/u", "page": "1" }
 
 def test_get_articles():
   sent =[]
@@ -78,8 +78,8 @@ def test_errors(reply,expected_error):
 def test_route_can_use_a_fake_client():
   test_app = FastAPI()
   @test_app.get("/total")
-  async def total(client: HackerRankDep) -> int:
-    return (await client.get_articles("test")).total
+  def total(client: HackerRankDep) -> int:
+    return client.get_articles("test").total
 
   fake = fake_client(page_of({"title": "T"}))
   test_app.dependency_overrides[get_hackerrank_client] = lambda: fake

@@ -5,7 +5,7 @@ import httpx
 from app.config import API_BASE_URL, API_TIMEOUT,AUTHOR_MAX_LENGTH
 from app.exceptions import (
                             UpstreamError,
-                            UpsteamResponseError,
+                            UpstreamResponseError,
                             UpstreamStatusError,
                             UpstreamTimeoutError
                             )
