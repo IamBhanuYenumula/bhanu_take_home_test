@@ -1,15 +1,19 @@
-class UpstreamError(Exception):
-  """External API could not be reached or did not give a usable response"""
+""" Our own exceptions for HackerRank failures.
+The caller of our API sees these messages, so keeping them informative"""
 
-class UpsteamResponseError(UpstreamError):
-  """ Invalid Response JSON"""
+
+class UpstreamError(Exception):
+  """HackerRank could not be reached or did not give a usable response"""
+
+class UpstreamResponseError(UpstreamError):
+  """ HackerRank responded with data we cannot use"""
 
 class UpstreamStatusError(UpstreamError):
-  "API responded with non 2xx status"
+  "HackerRank responded with non 2xx status"
 
-  def __init__(self, status_code: int) -> None:
-    super().__init__(f"Upsteam API returned status {status_code}")
+  def __init__(self, status_code: int, what: str= "data") -> None:
+    super().__init__(f"HackerRank returned an error (HTTP {status_code}) while fetching {what}.")
     self.status_code = status_code
 
 class UpstreamTimeoutError(UpstreamError):
-  "API respons time out"
+  "HackerRank did not respond in time"

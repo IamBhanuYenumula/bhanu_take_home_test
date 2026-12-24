@@ -1,7 +1,7 @@
 import httpx
 from app.exceptions import (
                             UpstreamError,
-                            UpsteamResponseError,
+                            UpstreamResponseError,
                             UpstreamStatusError,
                             UpstreamTimeoutError
                             )
@@ -9,32 +9,41 @@ from app.schemas import ArticleUser,Article,Page
 from pydantic import BaseModel, ValidationError
 
 
-
 class HackerRankClient:
-  """This is to fetch data from Hacker Ranck API"""
+  """This is to fetch data from HackerRank API"""
 
-  def __init__(self, httpx_client: httpx.AsyncClient) -> None:
+  def __init__(self, httpx_client: httpx.Client) -> None:
     self._http = httpx_client
 
-  async def get_article_users(self, username: str) -> Page[ArticleUser]:
-    return await self._get("/article_users",Page[ArticleUser],username=username)
+  def get_article_users(self, username: str, page:int =1) -> Page[ArticleUser]:
+    """Fetch one page of author profiles matching the username."""
+    what = f"the author's profile (page {page})"
+    return self._get("/article_users",Page[ArticleUser], what, username=username, page=page)
     
-  async def get_articles(self,author:str, page: int = 1) -> Page[Article]:
-    return await self._get("/articles",Page[Article], author=author, page=page)
+  def get_articles(self,author:str, page: int = 1) -> Page[Article]:
+    """Fetch one page of the author's articles."""
+    what = f"the author's articles (page {page})"
+    return self._get("/articles",Page[Article], what, author=author, page=page)
 
-  async def _get[T: BaseModel] (self, path : str, model: type[T], **params: str | int) -> T:
+  def _get[T: BaseModel] (self, path : str, model: type[T], what: str, **params: str | int) -> T:
+    """Send a GET request and parse the JSON response into the given model.
+    'what' describes the data being fetched, for use in error messages.
+    Every failure is raised as an 'UpstreamError' or one of its subclasses."""
     try:
-      response = await self._http.get(path,params=params)
+      response = self._http.get(path,params=params)
       response.raise_for_status()
       return model.model_validate_json(response.content)
     except httpx.TimeoutException as exc:
-          raise UpstreamTimeoutError ("Upstream API timed out") from exc
+          raise UpstreamTimeoutError (
+                                      f"HackerRank took too long to respond while fetching {what}. "
+                                      "Please try again later."
+                                      ) from exc
     except httpx.HTTPStatusError as exc:
-        raise UpstreamStatusError(exc.response.status_code) from exc
+        raise UpstreamStatusError(exc.response.status_code, what) from exc
     except httpx.RequestError as exc:
-        raise UpstreamError ("Could not connect upstream API") from exc
+        raise UpstreamError (f"Could not reach HackerRank while fetching {what}. Please try again later") from exc
     except ValidationError as exc:
-        raise UpsteamResponseError ("Upstream API sent Invalid data") from exc 
+        raise UpstreamResponseError (f"HackerRank returned data in an unexpected format while fetching {what}.") from exc 
   
   
 

@@ -2,18 +2,13 @@ from app.main import app, handle_upstream_error
 from app.dependencies import get_hackerrank_client, HackerRankDep
 from fastapi import FastAPI
 from fastapi.testclient import TestClient 
-
-import asyncio
 import httpx
 import pytest
-
 from app.clients.hackerrank import HackerRankClient
-from app.exceptions import UpstreamError, UpsteamResponseError, UpstreamStatusError, UpstreamTimeoutError
-
+from app.exceptions import UpstreamError, UpstreamResponseError, UpstreamStatusError, UpstreamTimeoutError
 
 def fake_client(reply,sent=None):
   """A HackerRank client that gets reply instead of calling the real API"""
-
 
   def handler(request):
     if sent is not None:
@@ -23,7 +18,7 @@ def fake_client(reply,sent=None):
     return reply
 
   transport = httpx.MockTransport(handler)
-  return HackerRankClient(httpx.AsyncClient(base_url = "http://test", transport=transport))
+  return HackerRankClient(httpx.Client(base_url = "http://test", transport=transport))
 
 def page_of(*items, total_pages=1):
   body = {"page": 1, "per_page": 10, "total": len(items), "total_pages": total_pages}
@@ -32,7 +27,7 @@ def page_of(*items, total_pages=1):
 def test_get_article_user():
   sent=[]
   client = fake_client(page_of({"about": "Java dev"}, {"about": None}), sent)
-  result = asyncio.run(client.get_article_users("Bh@/u"))
+  result = client.get_article_users("Bh@/u")
   assert [user.about for user in result.data] == ["Java dev", None]
   assert sent[0].url.path == "/article_users"
   assert dict(sent[0].url.params) == {"username": "Bh@/u" }
@@ -44,7 +39,7 @@ def test_get_articles():
     {"title": None, "story_title": "S"},
     total_pages=3,
   )
-  result = asyncio.run(fake_client(reply, sent).get_articles("test",page=2))
+  result = fake_client(reply, sent).get_articles("test",page=2)
   assert [(a.title, a.story_title) for a in result.data] ==[("T", None), (None, "S")]
   assert result.total_pages == 3
   assert sent[0].url.path == "/articles"
@@ -53,7 +48,7 @@ def test_get_articles():
 
 def test_unknown_author_gives_an_empty_page():
   client = fake_client(page_of(total_pages=0))
-  result = asyncio.run(client.get_articles("nobody"))
+  result = client.get_articles("nobody")
 
   assert result.data == []
   assert result.total_pages == 0
@@ -66,15 +61,15 @@ def test_unknown_author_gives_an_empty_page():
                             (httpx.ConnectError("down"), UpstreamError),
                             (httpx.Response(400), UpstreamStatusError),
                             (httpx.Response(500), UpstreamStatusError),
-                            (httpx.Response(200, content=b"not json"), UpsteamResponseError),
-                            (httpx.Response(200, content=b""), UpsteamResponseError),
-                            (httpx.Response(200, json={"page":1}), UpsteamResponseError),
-                            (httpx.Response(200, json=[]), UpsteamResponseError),
+                            (httpx.Response(200, content=b"not json"), UpstreamResponseError),
+                            (httpx.Response(200, content=b""), UpstreamResponseError),
+                            (httpx.Response(200, json={"page":1}), UpstreamResponseError),
+                            (httpx.Response(200, json=[]), UpstreamResponseError),
                           ],
   )
 def test_errors(reply,expected_error):
   with pytest.raises(UpstreamError) as caught:
-    asyncio.run(fake_client(reply).get_articles("test"))
+    fake_client(reply).get_articles("test")
 
   assert type(caught.value) is expected_error
   if expected_error is UpstreamStatusError:
